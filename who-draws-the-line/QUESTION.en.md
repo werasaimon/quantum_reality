@@ -272,6 +272,128 @@ theorem one_name_is_possible (cut : Cut (Fin 2) E) :
 
 The last theorem checks that the assumptions can be met: such $H$ and $O$ exist in every cut.
 
+### The parts interact: the weakest cut
+
+Usually the parts do interact:
+
+```math
+UHU^\dagger=H_A\otimes 1+1\otimes H_B+H_{AB}
+```
+
+Then the Hamiltonian spreads $O$ over the whole world, and the argument above fails. Try this rule: $O$ belongs to A, and the interaction is **weakest**. $H_A$ and $H_B$ are the averages of the Hamiltonian over the other part, $H_{AB}$ is the remainder, and its strength is the squared Frobenius norm:
+
+```math
+\|H_{AB}\|^2=\sum_{xy}|(H_{AB})_{xy}|^2
+```
+
+```lean
+noncomputable def interaction (K : World n) : World n :=
+  K - ofA K ⊗ₖ 1 - 1 ⊗ₖ ofB K + (K.trace / (2 * Fintype.card n)) • 1
+```
+
+```lean
+noncomputable def strength (H U : World n) : ℝ := size (interaction (U * H * Uᴴ))
+```
+
+```lean
+structure IsWeakest (H O U : World n) : Prop where
+  unitary : U ∈ unitaryGroup (Fin 2 × n) ℂ
+  name : BelongsToA O U
+  least : ∀ W ∈ unitaryGroup (Fin 2 × n) ℂ, BelongsToA O W → strength H U ≤ strength H W
+```
+
+A check of the definition: the strength is zero exactly when the Hamiltonian is a sum of one for A and one for B.
+
+```lean
+theorem no_interaction_iff [Nonempty n] (K : World n) : size (interaction K) = 0 ↔
+    ∃ (X : Matrix (Fin 2) (Fin 2) ℂ) (Y : Matrix n n ℂ), K = X ⊗ₖ 1 + 1 ⊗ₖ Y
+```
+
+Let A be a qubit, let B have $n$ states, and let $O$ take two different values on A. In the axes of $O$ everything is made of $n\times n$ blocks:
+
+```math
+O=\begin{pmatrix}o_0&0\\0&o_1\end{pmatrix}\otimes 1,\qquad H=\begin{pmatrix}P&Q\\Q^\dagger&R\end{pmatrix}
+```
+
+All cuts with $O$ in A differ only by one unitary $V$ between the two blocks, up to a global phase. The strength depends on $V$ like this:
+
+```math
+\|H_{AB}\|^2=\mathrm{const}-f(V),\qquad f(V)=\mathrm{Tr}\,(PVRV^\dagger)+\frac2n\,\bigl|\mathrm{Tr}\,(QV^\dagger)\bigr|^2
+```
+
+```lean
+theorem strength_frame [Nonempty n] {H : World n} (hermitian : Hᴴ = H) {V : Matrix n n ℂ}
+    (hV : V ∈ unitaryGroup n ℂ) : strength H (frame V) = budget H - gain H V
+```
+
+**Two qubits: an ellipsoid.** $V$ is a point of the unit sphere in four dimensions, with $q$ and $-q$ giving the same cut. And $f$ is a quadratic form, an ellipsoid:
+
+```math
+V=q_0+i(q_1\sigma_x+q_2\sigma_y+q_3\sigma_z),\qquad |q|=1,\qquad f=q^{T}Kq
+```
+
+The weakest cut points along the **longest axis**. It is unique exactly when that axis is unique, that is, when the largest eigenvalue of $K$ is simple:
+
+```lean
+def OneLongestAxis (K : Matrix (Fin 4) (Fin 4) ℝ) : Prop :=
+  ∃ (top : ℝ) (x : Fin 4 → ℝ), x ⬝ᵥ x = 1 ∧ K *ᵥ x = top • x ∧
+    (∀ y, y ⬝ᵥ K *ᵥ y ≤ top * (y ⬝ᵥ y)) ∧ ∀ y, K *ᵥ y = top • y → ∃ c : ℝ, y = c • x
+```
+
+```lean
+theorem one_weakest_cut_iff {H : World (Fin 2)} (hermitian : Hᴴ = H) {z : Fin 2 → ℂ}
+    (different : z 0 ≠ z 1) :
+    (∃ U, IsWeakest H (named z) U ∧ ∀ W, IsWeakest H (named z) W → SameCut U W) ↔
+      OneLongestAxis (ellipsoid H)
+```
+
+If there are several longest axes, there is a whole circle of best cuts:
+
+```lean
+theorem otherwise_a_circle {H : World (Fin 2)} (hermitian : Hᴴ = H) {z : Fin 2 → ℂ}
+    (different : z 0 ≠ z 1) (several : ¬ OneLongestAxis (ellipsoid H)) :
+    ∃ circle : ℝ → World (Fin 2), (∀ θ, IsWeakest H (named z) (circle θ)) ∧
+      ∀ θ φ, SameCut (circle θ) (circle φ) → Real.sin (θ - φ) = 0
+```
+
+**An exception.** Qubit B decides whether to flip qubit A (as in CNOT). The Hamiltonian changes $O$, yet the two longest axes are equal and no cut is selected:
+
+```math
+H=\sigma_x\otimes|1\rangle\langle1|,\qquad O=\sigma_z\otimes1,\qquad f=q_0^2+q_3^2
+```
+
+```lean
+theorem many_are_possible {z : Fin 2 → ℂ} (different : z 0 ≠ z 1) :
+    flip 0 1 * named z ≠ named z * flip 0 1 ∧
+    ¬ ∃ U, IsWeakest (flip 0 1) (named z) U ∧
+      ∀ W, IsWeakest (flip 0 1) (named z) W → SameCut U W
+```
+
+Both cases occur. With `flip 1 2` the parts interact in every cut, and the weakest one is unique:
+
+```lean
+theorem one_is_possible {z : Fin 2 → ℂ} (different : z 0 ≠ z 1) :
+    (∃ U, IsWeakest (flip 1 2) (named z) U ∧
+      ∀ W, IsWeakest (flip 1 2) (named z) W → SameCut U W) ∧
+    ∀ U ∈ unitaryGroup (Fin 2 × Fin 2) ℂ, BelongsToA (named z) U → 0 < strength (flip 1 2) U
+```
+
+**Why it is almost always unique, for every $n$.** This is an argument on paper; it is not in Lean yet.
+
+1. The maximum of $f$ is a Lipschitz function of $H$, so it is differentiable for almost all $H$.
+2. Where it is, all maximisers $V$ and $W$ give the same derivative with respect to $Q$. This means:
+
+```math
+c_V\,V=c_W\,W,\qquad c_V=\mathrm{Tr}\,(QV^\dagger)
+```
+
+3. If $c_V\neq0$, then $W$ is $V$ times a phase, and the cut is unique.
+4. If $c_V=0$ at a maximum, then $P$ and $VRV^\dagger$ would commute. For almost all $H$ one could then turn the phases of $V$: the first term stays, the second grows. So it was not a maximum.
+
+**What the search shows** ([`one_name.py`](../one_name.py), comments in English). All 84 random Hamiltonians had a single best cut, with 2 to 4 states in A and 2 to 4 in B.
+
+**The measure matters.** With the operator norm of $H_{AB}$ instead, one of 12 random Hamiltonians had many best cuts. So "weakest" itself needs a choice of norm.
+
 ### With no names, the world freezes
 
 Suppose a rule picks the cut $U$ from $H$ and $|\Psi\rangle$ alone and does not know how the axes are labelled. Time turns the vector, and the cut turns with it. Then the entanglement **never changes**:
@@ -309,28 +431,24 @@ The last theorem checks that this is not a statement about nothing: such rules e
 
 ## The precise question
 
-Usually the parts do interact:
+No names will not do. One name together with the rule "the interaction is weakest" almost always selects the cut, if A is a qubit. The rule looks only at $H$ and $O$, so the cut stands still while the entanglement in it can change.
 
-```math
-UHU^\dagger=H_A\otimes 1+1\otimes H_B+H_{AB}
-```
-
-Then the Hamiltonian spreads $O$ over the whole world, and the argument above fails. For two qubits, **two** names are always enough: two noncommuting observables generate all of A by themselves, with no help from $H$. No names will not do. That leaves one.
-
-> **The parts interact. Is there a natural rule by which $H$, $|\Psi\rangle$ and a single named observable $O$ select a unique cut? For example, the cut where $O$ belongs to A and the interaction $H_{AB}$ is weakest?**
+> **Is this still true when A is larger than a qubit? Is there an explicit condition on $H$ for the weakest cut to be unique when B has more than two states? And why would nature measure the strength of interaction this way?**
 
 ## What is already known
 
-These four papers were read by the AI assistant.
+The first five papers were read in full by the AI assistant, the sixth only in part.
 
 - **Zanardi, Lidar, Lloyd:** the cut is [set by the accessible observables](https://arxiv.org/abs/quant-ph/0308043). Our Bell example is already there. They give each part its full algebra and do not ask how few observables would do.
 - **Cotler, Penington, Ranard:** the spectrum [almost always fixes a local cut](https://arxiv.org/abs/1702.06142), when one exists. Cuts that $H$ cannot tell apart count as equivalent there. With only two parts, their locality condition is empty.
 - **Carroll:** the world [is just the vector](https://arxiv.org/abs/2103.09780). He proposes to look for the cut in which entanglement grows most slowly.
 - **Stoica:** $H$ and $\Psi$ alone [cannot give a unique cut](https://arxiv.org/abs/2102.08620) that also sees the state change. Some observables must be given a physical meaning.
+- **Loizeau, Sels:** they look for the cut [with the weakest interaction](https://arxiv.org/abs/2409.01391), but without a named observable. Uniqueness beyond local unitaries is called an open question there.
+- **Soulas, Franzmann, Di Biagio:** they claim that [$H$ and $\Psi$ together select a cut](https://arxiv.org/abs/2512.07468), against Stoica. As far as we understand, cuts related by a global unitary count as equivalent there.
 
-So the case of no names is already answered. For **one** name we found no answer in these four papers. It may exist elsewhere, and we would be grateful for a pointer.
+So the case of no names already has answers, and they are debated. We did not find the rule "**one** name and the weakest interaction" in these papers. It may exist elsewhere, and we would be grateful for a pointer.
 
-We claim no new result. Everything here is finite-dimensional and for pure states. The proofs and this text were written with an AI assistant (Claude); Lean checked the proofs in [`proofs/Clocks.lean`](../proofs/Clocks.lean) and [`proofs/Split.lean`](../proofs/Split.lean).
+We do not know whether the result about the weakest cut is new. Everything here is finite-dimensional and for pure states. The proofs and this text were written with an AI assistant (Claude); Lean checked the proofs in [`Clocks.lean`](../proofs/Clocks.lean), [`Split.lean`](../proofs/Split.lean) and [`Weakest.lean`](../proofs/Weakest.lean).
 
 ## References
 
@@ -340,6 +458,11 @@ We claim no new result. Everything here is finite-dimensional and for pure state
 - J. S. Cotler, G. R. Penington, D. H. Ranard. [Locality from the spectrum](https://arxiv.org/abs/1702.06142). Commun. Math. Phys. 368, 1267 (2019).
 - S. M. Carroll. [Reality as a vector in Hilbert space](https://arxiv.org/abs/2103.09780). 2021.
 - O. C. Stoica. [3D-space and the preferred basis cannot uniquely emerge from the quantum structure](https://arxiv.org/abs/2102.08620). Adv. Theor. Math. Phys. 26, 3895 (2022).
+- N. Loizeau, D. Sels. [Quantum mereology and subsystems from the spectrum](https://arxiv.org/abs/2409.01391). 2024.
+
+**Read in part**
+
+- A. Soulas, G. Franzmann, A. Di Biagio. [On the emergence of preferred structures in quantum theory](https://arxiv.org/abs/2512.07468). 2025.
 
 **Abstract only**
 

@@ -1,5 +1,5 @@
 name = "entanglement"
-defaultTargets = ["Entanglement", "Spin", "Relativity", "Dirac", "LieGroup", "Gauge", "Hypercube", "Split", "Clocks", "Lamps"]
+defaultTargets = ["Entanglement", "Spin", "Relativity", "Dirac", "LieGroup", "Gauge", "Hypercube", "Split", "Weakest", "Clocks", "Lamps"]
 
 [[require]]
 name = "mathlib"
@@ -36,6 +36,10 @@ leanOptions = { warningAsError = true }
 
 [[lean_lib]]
 name = "Split"
+leanOptions = { warningAsError = true }
+
+[[lean_lib]]
+name = "Weakest"
 leanOptions = { warningAsError = true }
 
 [[lean_lib]]

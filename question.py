@@ -148,7 +148,7 @@ if "pages" not in sys.argv:
     with get_context("fork").Pool(4) as workers:
         workers.map(save, ANIMATIONS, chunksize=1)
 
-LEAN = "\n".join(Path(f"../proofs/{name}.lean").read_text() for name in ("Entanglement", "Clocks", "Split", "Lamps"))
+LEAN = "\n".join(Path(f"../proofs/{name}.lean").read_text() for name in ("Entanglement", "Clocks", "Split", "Weakest", "Lamps"))
 REPOSITORY = "https://github.com/werasaimon/quantum_reality/blob/main/"
 PAGES = {"../README.md": "en", "../README.ru.md": "ru", "QUESTION.md": "ru", "QUESTION.en.md": "en", "KIDS.md": "ru", "KIDS.en.md": "en"}
 PROOFS = {"ru": "Все доказательства целиком", "en": "All proofs in full"}

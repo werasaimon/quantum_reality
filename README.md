@@ -25,6 +25,7 @@ If you know the answer, or a paper that has it, please [open an issue](https://g
     pip install numpy scipy matplotlib plotly contourpy pygments pytest
     python3 -m pytest          # physics checks
     python3 question.py        # animations and pages (needs pandoc)
+    python3 one_name.py        # search for the weakest cut
     python3 draw.py            # quantum.html: all interactive drawings
 
-The ideas and pictures come from a person; the calculations, code, proofs and most of the text were made with an AI assistant (Claude). We claim no new results. Comments in the code are in Russian.
+The ideas and pictures come from a person; the calculations, code, proofs and most of the text were made with an AI assistant (Claude). We do not know whether any of the results are new. Comments in the code are in Russian.
