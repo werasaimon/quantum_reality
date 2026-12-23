@@ -259,12 +259,29 @@ U_t\,|\Psi(t)\rangle\sim U_0\,|\Psi(0)\rangle\quad\Rightarrow\quad S(t)=S(0)
 A world where something happens needs at least one name. Lean has the statement for "entangled or not". This is a special case of [Stoica's theorem](https://arxiv.org/abs/2102.08620). Schwindt made a similar point earlier: ["Nothing happens in the Universe…"](https://arxiv.org/abs/1210.8447).
 
 ```lean
-theorem rule_without_names_freezes (H : E → E) (rule : E → Cut n E)
-    (blind : ∀ W : E ≃ₗᵢ[ℂ] E, (∀ Φ, W (H Φ) = H (W Φ)) →
-      ∀ Ψ, SameParts ((rule Ψ).map W) (rule (W Ψ)))
-    (W : E ≃ₗᵢ[ℂ] E) (symmetry : ∀ Φ, W (H Φ) = H (W Φ)) (Ψ : E) :
+def Unnoticed (H : E → E) (W : E ≃ₗᵢ[ℂ] E) : Prop := ∀ Φ, W (H Φ) = H (W Φ)
+```
+
+```lean
+def Nameless (H : E → E) (rule : E → Cut n E) (Ψ : E) : Prop :=
+  ∀ W, Unnoticed H W → SameParts ((rule Ψ).map W) (rule (W Ψ))
+```
+
+```lean
+theorem rule_without_names_freezes {H : E → E} {rule : E → Cut n E} {Ψ : E}
+    (nameless : Nameless H rule Ψ) {W : E ≃ₗᵢ[ℂ] E} (unnoticed : Unnoticed H W) :
     Independent (table (rule (W Ψ)) (W Ψ)) ↔ Independent (table (rule Ψ) Ψ)
 ```
+
+```lean
+theorem nameless_rule_exists {ι : Type*} [Fintype ι] [DecidableEq ι] {H : E → E}
+    (axes : OrthonormalBasis ι ℂ E) {energy : ι → ℂ} (different : Function.Injective energy)
+    (law : ∀ Φ i, axes.repr (H Φ) i = energy i * axes.repr Φ i) {Ψ : E}
+    (alive : ∀ i, axes.repr Ψ i ≠ 0) (cut : Cut n E) :
+    ∃ rule : E → Cut n E, rule Ψ = cut ∧ Nameless H rule Ψ
+```
+
+The last theorem checks that this is not a statement about nothing: such rules exist, and with any starting cut. So by themselves they select nothing.
 
 ## The precise question
 

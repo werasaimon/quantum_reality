@@ -320,12 +320,29 @@ U_t\,|\Psi(t)\rangle\sim U_0\,|\Psi(0)\rangle\quad\Rightarrow\quad S(t)=S(0)
 В мире, где что-то происходит, нужно хотя бы одно имя. В Lean доказано, что не меняется ответ «запутаны или нет». Это частный случай [теоремы Стойки](https://arxiv.org/abs/2102.08620). О том же раньше писал Швиндт: [«Ничего не происходит во Вселенной…»](https://arxiv.org/abs/1210.8447).
 
 ```lean
-theorem rule_without_names_freezes (H : E → E) (rule : E → Cut n E)
-    (blind : ∀ W : E ≃ₗᵢ[ℂ] E, (∀ Φ, W (H Φ) = H (W Φ)) →
-      ∀ Ψ, SameParts ((rule Ψ).map W) (rule (W Ψ)))
-    (W : E ≃ₗᵢ[ℂ] E) (symmetry : ∀ Φ, W (H Φ) = H (W Φ)) (Ψ : E) :
+def Unnoticed (H : E → E) (W : E ≃ₗᵢ[ℂ] E) : Prop := ∀ Φ, W (H Φ) = H (W Φ)
+```
+
+```lean
+def Nameless (H : E → E) (rule : E → Cut n E) (Ψ : E) : Prop :=
+  ∀ W, Unnoticed H W → SameParts ((rule Ψ).map W) (rule (W Ψ))
+```
+
+```lean
+theorem rule_without_names_freezes {H : E → E} {rule : E → Cut n E} {Ψ : E}
+    (nameless : Nameless H rule Ψ) {W : E ≃ₗᵢ[ℂ] E} (unnoticed : Unnoticed H W) :
     Independent (table (rule (W Ψ)) (W Ψ)) ↔ Independent (table (rule Ψ) Ψ)
 ```
+
+```lean
+theorem nameless_rule_exists {ι : Type*} [Fintype ι] [DecidableEq ι] {H : E → E}
+    (axes : OrthonormalBasis ι ℂ E) {energy : ι → ℂ} (different : Function.Injective energy)
+    (law : ∀ Φ i, axes.repr (H Φ) i = energy i * axes.repr Φ i) {Ψ : E}
+    (alive : ∀ i, axes.repr Ψ i ≠ 0) (cut : Cut n E) :
+    ∃ rule : E → Cut n E, rule Ψ = cut ∧ Nameless H rule Ψ
+```
+
+Последняя теорема проверяет, что мы не говорим о пустом месте: такие правила существуют, причём с любым начальным разрезом. Значит, сами они ничего не выбирают.
 
 ## Точный вопрос
 

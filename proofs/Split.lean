@@ -161,19 +161,86 @@ theorem quiet_does_not_choose (cut : Cut (Fin 2) E) (H : E → E) (x y : Fin 2 �
   simp [det_fin_two, table_flipLast, ones]
   norm_num
 
-/-- 5. Правило без имён замораживает мир. `rule` выбирает разрез по вектору (закон `H` фиксирован) и
-не знает, как подписаны оси: повернули мир движением `W`, которого `H` не замечает, — повернулся и
-разрез. Тогда движение никогда не меняет ответ «запутаны или нет». Время — одно из таких `W`.
-Это частный случай теоремы 2 из статьи O. C. Stoica, arXiv:2102.08620. -/
-theorem rule_without_names_freezes (H : E → E) (rule : E → Cut n E)
-    (blind : ∀ W : E ≃ₗᵢ[ℂ] E, (∀ Φ, W (H Φ) = H (W Φ)) →
-      ∀ Ψ, SameParts ((rule Ψ).map W) (rule (W Ψ)))
-    (W : E ≃ₗᵢ[ℂ] E) (symmetry : ∀ Φ, W (H Φ) = H (W Φ)) (Ψ : E) :
+/-- Вращение мира, которого закон `H` не замечает. Ход времени — одно из таких. -/
+def Unnoticed (H : E → E) (W : E ≃ₗᵢ[ℂ] E) : Prop := ∀ Φ, W (H Φ) = H (W Φ)
+
+/-- Правило не знает имён: повернули вектор `Ψ` незаметным вращением — так же повернулся и разрез.
+Требуем это только для истории одного `Ψ`. Требовать для всех векторов сразу нельзя: нулевой вектор
+не меняется ни от какого вращения, и такого правила не нашлось бы. -/
+def Nameless (H : E → E) (rule : E → Cut n E) (Ψ : E) : Prop :=
+  ∀ W, Unnoticed H W → SameParts ((rule Ψ).map W) (rule (W Ψ))
+
+/-- 5. Правило без имён замораживает мир: незаметное вращение никогда не меняет ответ
+«запутаны или нет». Частный случай теоремы 2 из статьи O. C. Stoica, arXiv:2102.08620. -/
+theorem rule_without_names_freezes {H : E → E} {rule : E → Cut n E} {Ψ : E}
+    (nameless : Nameless H rule Ψ) {W : E ≃ₗᵢ[ℂ] E} (unnoticed : Unnoticed H W) :
     Independent (table (rule (W Ψ)) (W Ψ)) ↔ Independent (table (rule Ψ) Ψ) := by
-  rw [← same_parts_same_answer (blind W symmetry Ψ) (W Ψ)]
+  rw [← same_parts_same_answer (nameless W unnoticed) (W Ψ)]
   have moved : table ((rule Ψ).map W) (W Ψ) = table (rule Ψ) Ψ := by
     ext i j
     simp [table, OrthonormalBasis.map]
   rw [moved]
+
+/-- Если все энергии разные и у вектора есть доля на каждой оси энергии, то вектор на месте
+оставляет только одно незаметное вращение: никакое. -/
+theorem only_rest_fixes {ι : Type*} [Fintype ι] [DecidableEq ι] {H : E → E}
+    (axes : OrthonormalBasis ι ℂ E) {energy : ι → ℂ} (different : Function.Injective energy)
+    (law : ∀ Φ i, axes.repr (H Φ) i = energy i * axes.repr Φ i) {Ψ : E}
+    (alive : ∀ i, axes.repr Ψ i ≠ 0) {W : E ≃ₗᵢ[ℂ] E} (unnoticed : Unnoticed H W)
+    (fixed : W Ψ = Ψ) (Φ : E) : W Φ = Φ := by
+  have level : ∀ i, H (axes i) = energy i • axes i := fun i => axes.repr.injective <| by
+    ext k
+    rw [law, _root_.map_smul, axes.repr_self, PiLp.smul_apply, smul_eq_mul]
+    by_cases same : k = i
+    · rw [same]
+    · simp [EuclideanSpace.single_apply, same]
+  have stays : ∀ i k, k ≠ i → axes.repr (W (axes i)) k = 0 := fun i k other => by
+    have cell := law (W (axes i)) k
+    rw [← unnoticed, level, _root_.map_smul, _root_.map_smul, PiLp.smul_apply, smul_eq_mul] at cell
+    have : (energy i - energy k) * axes.repr (W (axes i)) k = 0 := by rw [sub_mul, cell, sub_self]
+    exact (mul_eq_zero.1 this).resolve_left (sub_ne_zero.2 fun e => other (different e).symm)
+  have coordinate : ∀ Θ i, axes.repr (W Θ) i = axes.repr Θ i * axes.repr (W (axes i)) i := by
+    intro Θ i
+    conv_lhs => rw [← axes.sum_repr Θ]
+    simp only [map_sum, _root_.map_smul]
+    refine (Finset.sum_apply i _ _).trans ?_
+    exact Finset.sum_eq_single i (fun k _ other => by
+      rw [PiLp.smul_apply, stays k i other.symm, smul_zero])
+      (fun absent => (absent (Finset.mem_univ i)).elim)
+  have one : ∀ i, axes.repr (W (axes i)) i = 1 := fun i => by
+    have cell := coordinate Ψ i
+    rw [fixed] at cell
+    exact mul_left_cancel₀ (alive i) (by rw [← cell, mul_one])
+  exact axes.repr.injective (by ext i; rw [coordinate, one, mul_one])
+
+/-- 6. Теорема 5 — не о пустом месте: для такого вектора правило без имён существует, причём
+с любым начальным разрезом. Значит, оно и не выбирает: начальный разрез всё равно надо назвать. -/
+theorem nameless_rule_exists {ι : Type*} [Fintype ι] [DecidableEq ι] {H : E → E}
+    (axes : OrthonormalBasis ι ℂ E) {energy : ι → ℂ} (different : Function.Injective energy)
+    (law : ∀ Φ i, axes.repr (H Φ) i = energy i * axes.repr Φ i) {Ψ : E}
+    (alive : ∀ i, axes.repr Ψ i ≠ 0) (cut : Cut n E) :
+    ∃ rule : E → Cut n E, rule Ψ = cut ∧ Nameless H rule Ψ := by
+  classical
+  let rule : E → Cut n E := fun Φ =>
+    if h : ∃ W : E ≃ₗᵢ[ℂ] E, Unnoticed H W ∧ W Ψ = Φ then cut.map h.choose else cut
+  have carried : ∀ W, Unnoticed H W → rule (W Ψ) = cut.map W := fun W hW => by
+    have h : ∃ W' : E ≃ₗᵢ[ℂ] E, Unnoticed H W' ∧ W' Ψ = W Ψ := ⟨W, hW, rfl⟩
+    obtain ⟨hV, same⟩ := h.choose_spec
+    have back : Unnoticed H (W.trans h.choose.symm) := fun Φ => h.choose.injective <| by
+      simp only [LinearIsometryEquiv.trans_apply, LinearIsometryEquiv.apply_symm_apply, hV _, hW Φ]
+    have rest := only_rest_fixes axes different law alive back
+      (h.choose.injective (by simpa using same.symm))
+    have equal : h.choose = W := LinearIsometryEquiv.ext fun Φ => by
+      have := congrArg h.choose (rest Φ)
+      simpa using this.symm
+    simp only [rule, dif_pos h, equal]
+  have start : rule Ψ = cut := by
+    have := carried (.refl ℂ E) fun _ => rfl
+    simp only [LinearIsometryEquiv.coe_refl, id] at this
+    rw [this]
+    exact congrArg OrthonormalBasis.ofRepr (LinearIsometryEquiv.ext fun _ => rfl)
+  refine ⟨rule, start, fun W hW => ?_⟩
+  rw [start, carried W hW]
+  exact ⟨1, one_mem _, 1, one_mem _, .inl fun _ => by simp⟩
 
 end Split

@@ -12,6 +12,12 @@ namespace Clocks
 /-- Стрелка: фаза волны с частотой `speed` в момент `t`. -/
 noncomputable def hand (speed t : ℝ) : ℂ := ⟨Real.cos (speed * t), Real.sin (speed * t)⟩
 
+/-- Определение верное: стрелка — это `e^(i·speed·t)` из учебника. -/
+theorem hand_eq_exp (speed t : ℝ) : hand speed t = Complex.exp ((speed * t : ℝ) * Complex.I) := by
+  apply Complex.ext
+  · rw [Complex.exp_ofReal_mul_I_re, hand]
+  · rw [Complex.exp_ofReal_mul_I_im, hand]
+
 /-- Что видно: яркость пикселя, в котором сложились две волны. -/
 noncomputable def seen (first second t : ℝ) : ℝ := Complex.normSq (hand first t + hand second t)
 
