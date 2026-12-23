@@ -150,7 +150,7 @@ if "pages" not in sys.argv:
 
 LEAN = "\n".join(Path(f"../proofs/{name}.lean").read_text() for name in ("Entanglement", "Clocks", "Split", "Lamps"))
 REPOSITORY = "https://github.com/werasaimon/quantum_reality/blob/main/"
-PAGES = {"../README.md": "en", "QUESTION.md": "ru", "QUESTION.en.md": "en", "KIDS.md": "ru", "KIDS.en.md": "en"}
+PAGES = {"../README.md": "en", "../README.ru.md": "ru", "QUESTION.md": "ru", "QUESTION.en.md": "en", "KIDS.md": "ru", "KIDS.en.md": "en"}
 PROOFS = {"ru": "Все доказательства целиком", "en": "All proofs in full"}
 quoted = re.findall(r"```lean\n(.*?)```", "".join(Path(source).read_text() for source in PAGES), re.S)
 for statement in "\n".join(quoted).strip().split("\n\n"):  # страница обязана цитировать то, что проверил Lean
@@ -172,6 +172,8 @@ document.querySelectorAll("pre.mermaid").forEach(block => block.textContent = bl
 mermaid.initialize({startOnLoad: false});
 mermaid.run();
 </script>"""
+# пояснения в доказательствах русские, поэтому на английской странице их нет
+proofs = {"ru": LEAN, "en": re.sub(r"\n{3,}", "\n\n", re.sub(r"[ ]*/-.*?-/\n?|[ ]*-- [^\n]*", "", LEAN, flags=re.S))}
 for source, language in PAGES.items():
     # GitHub портит формулы в $$ (съедает «\\,» и «*»), поэтому в Markdown они в блоках math; pandoc ждёт $$
     text = re.sub(r"```math\n(.*?)```", r"$$\n\1$$", Path(source).read_text(), flags=re.S)
@@ -180,11 +182,12 @@ for source, language in PAGES.items():
     body = re.sub(r'<pre class="lean"><code>(.*?)</code></pre>', lambda block: coloured(unescape(block[1])), body, flags=re.S)
     body = re.sub(r'href="(who-draws-the-line/)?(KIDS|QUESTION)(.*?)\.md"',
                   lambda link: f'href="{link[1] or ""}{link[2].lower()}{link[3]}.html"', body)
+    body = body.replace('href="README.ru.md"', 'href="index.ru.html"').replace('href="README.md"', 'href="index.html"')
     body = re.sub(r'href="(\.\./)?proofs/', f'href="{REPOSITORY}proofs/', body)  # код удобнее читать на GitHub
     body = body.replace("<!-- game -->", GAMES[language])
     title = re.search(r"<h1.*?>(.*?)</h1>", body, re.S)[1]
-    Path("../index.html" if "README" in source else source.lower().replace(".md", ".html")).write_text(
+    Path(source.replace("README", "index").lower().replace(".md", ".html")).write_text(
         f'<!DOCTYPE html><html lang="{language}"><meta charset="utf-8"><title>{title}</title>'
         '<meta name="viewport" content="width=device-width">' + STYLE + body
-        + f"<details><summary>{PROOFS[language]}</summary>{coloured(LEAN)}</details>" * ("README" not in source)
+        + f"<details><summary>{PROOFS[language]}</summary>{coloured(proofs[language])}</details>" * ("README" not in source)
         + DIAGRAM * ("mermaid" in body))

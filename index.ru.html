@@ -1,0 +1,25 @@
+<!DOCTYPE html><html lang="ru"><meta charset="utf-8"><title>Квантовая реальность</title><meta name="viewport" content="width=device-width"><style>body{max-width:820px;margin:auto;padding:16px;font:18px/1.55 sans-serif}img{max-width:100%}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;padding:12px;font-size:14px;line-height:1.45}blockquote{border-left:4px solid crimson;margin:0;padding-left:16px}
+td,th{text-align:left;padding:6px 10px;border-bottom:1px solid #ccc;overflow-wrap:anywhere}
+math[display=block]{overflow-x:auto;overflow-y:hidden}</style><h1 id="квантовая-реальность">Квантовая реальность</h1>
+<p><em><a href="index.html">In English</a></em></p>
+<p><strong><a href="https://werasaimon.github.io/quantum_reality/index.ru.html">Открыть сайт и поиграть</a></strong></p>
+<p><strong>Мы внутри мира, снаружи никого нет. Что можно узнать отсюда?</strong></p>
+<p>Это вопросы о квантовой механике. Каждый рассказан трижды: игрой для детей, страницей с формулами и доказательствами, которые проверил Lean.</p>
+<h2 id="вопрос-1.-кто-проводит-границу-между-a-и-b">Вопрос 1. Кто проводит границу между A и B?</h2>
+<figure>
+<img src="who-draws-the-line/question.gif" alt="" /><figcaption>Вектор стоит, разрез крутится, запутанность появляется и исчезает</figcaption>
+</figure>
+<p>Красный вектор стоит на месте. Крутится только разрез мира на две части, а запутанность появляется и исчезает. Кто же проводит разрез, если снаружи никого нет?</p>
+<ul>
+<li><strong>Детям от 6 лет:</strong> <a href="who-draws-the-line/kids.html">загадка лампочек</a></li>
+<li><strong>Учёным:</strong> <a href="who-draws-the-line/question.html">вопрос</a></li>
+<li><strong>Доказательства:</strong> <a href="https://github.com/werasaimon/quantum_reality/blob/main/proofs/README.md">Lean 4</a> (описание на английском)</li>
+</ul>
+<p>Если вы знаете ответ или статью, где он есть, <a href="https://github.com/werasaimon/quantum_reality/issues">напишите нам</a>.</p>
+<h2 id="как-запустить">Как запустить</h2>
+<pre><code>pip install numpy scipy matplotlib plotly contourpy pygments pytest
+python3 -m pytest          # проверки физики
+python3 question.py        # анимации и страницы (нужен pandoc)
+python3 draw.py            # quantum.html: все интерактивные рисунки</code></pre>
+<p>Идеи и образы придумал человек. Расчёты, код, доказательства и большая часть текста сделаны с ИИ-помощником (Claude). Мы не утверждаем, что нашли новое.</p>
