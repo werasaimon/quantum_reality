@@ -240,13 +240,37 @@ Name **one** observable $O$ and declare that it belongs to A:
 UOU^\dagger=O_A\otimes 1
 ```
 
+```lean
+def BelongsToA (O : E → E) (cut : Cut n E) : Prop :=
+  ∃ Z : Matrix n n ℂ, ∀ Ψ, table cut (O Ψ) = Z * table cut Ψ
+```
+
 If the parts do not interact and $[H_A,O_A]\neq0$, the cut of two qubits is now **unique**. The Hamiltonian builds every observable of A out of $O$:
 
 ```math
 O,\ [H,O],\ [H,[H,O]],\ \dots\ \longrightarrow\ M_2\otimes 1
 ```
 
-*Why.* $O_A$ and $[H_A,O_A]$ do not commute, and two such matrices generate all $2\times2$ matrices. Once all observables of A are known, so is B: it is everything that commutes with them. Checked by this argument and numerically, **not yet in Lean**.
+*Why.* $O_A$ and $[H_A,O_A]$ do not commute, and two such matrices generate all $2\times2$ matrices. Once all observables of A are known, so is B: it is everything that commutes with them. Proved in Lean for self-adjoint $H$ and $O$:
+
+```lean
+def Physical (O : E → E) : Prop := ∀ Φ Ψ, inner (𝕜 := ℂ) (O Φ) Ψ = inner (𝕜 := ℂ) Φ (O Ψ)
+```
+
+```lean
+theorem one_name_chooses {H O : E → E} (physicalH : Physical H) (physicalO : Physical O)
+    (changes : ∃ Ψ, H (O Ψ) ≠ O (H Ψ)) {cut : Cut (Fin 2) E}
+    (quiet : Quiet H cut) (name : BelongsToA O cut) :
+    Chooses fun other : Cut (Fin 2) E => Quiet H other ∧ BelongsToA O other
+```
+
+```lean
+theorem one_name_is_possible (cut : Cut (Fin 2) E) :
+    ∃ H O : E → E, Physical H ∧ Physical O ∧ (∃ Ψ, H (O Ψ) ≠ O (H Ψ)) ∧
+      Quiet H cut ∧ BelongsToA O cut
+```
+
+The last theorem checks that the assumptions can be met: such $H$ and $O$ exist in every cut.
 
 ### With no names, the world freezes
 

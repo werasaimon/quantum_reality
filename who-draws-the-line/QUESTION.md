@@ -301,13 +301,37 @@ theorem only_speeds_and_lengths (c d : n → ℂ)
 UOU^\dagger=O_A\otimes 1
 ```
 
+```lean
+def BelongsToA (O : E → E) (cut : Cut n E) : Prop :=
+  ∃ Z : Matrix n n ℂ, ∀ Ψ, table cut (O Ψ) = Z * table cut Ψ
+```
+
 Если части не взаимодействуют и $[H_A,O_A]\neq0$, для двух кубитов разрез уже **единственный**. Закон сам достраивает из $O$ все величины A:
 
 ```math
 O,\ [H,O],\ [H,[H,O]],\ \dots\ \longrightarrow\ M_2\otimes 1
 ```
 
-*Почему.* $O_A$ и $[H_A,O_A]$ не коммутируют, а две такие величины порождают все матрицы $2\times2$. Все величины A известны, значит, известна и B: это всё, что с ними коммутирует. Проверено рассуждением и численно, **в Lean пока нет**.
+*Почему.* $O_A$ и $[H_A,O_A]$ не коммутируют, а две такие величины порождают все матрицы $2\times2$. Все величины A известны, значит, известна и B: это всё, что с ними коммутирует. Доказано в Lean для эрмитовых $H$ и $O$:
+
+```lean
+def Physical (O : E → E) : Prop := ∀ Φ Ψ, inner (𝕜 := ℂ) (O Φ) Ψ = inner (𝕜 := ℂ) Φ (O Ψ)
+```
+
+```lean
+theorem one_name_chooses {H O : E → E} (physicalH : Physical H) (physicalO : Physical O)
+    (changes : ∃ Ψ, H (O Ψ) ≠ O (H Ψ)) {cut : Cut (Fin 2) E}
+    (quiet : Quiet H cut) (name : BelongsToA O cut) :
+    Chooses fun other : Cut (Fin 2) E => Quiet H other ∧ BelongsToA O other
+```
+
+```lean
+theorem one_name_is_possible (cut : Cut (Fin 2) E) :
+    ∃ H O : E → E, Physical H ∧ Physical O ∧ (∃ Ψ, H (O Ψ) ≠ O (H Ψ)) ∧
+      Quiet H cut ∧ BelongsToA O cut
+```
+
+Последняя теорема проверяет, что условия выполнимы: такие $H$ и $O$ есть в любом разрезе.
 
 ### Без имён мир застывает
 

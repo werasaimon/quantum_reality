@@ -243,4 +243,319 @@ theorem nameless_rule_exists {ι : Type*} [Fintype ι] [DecidableEq ι] {H : E �
   rw [start, carried W hW]
   exact ⟨1, one_mem _, 1, one_mem _, .inl fun _ => by simp⟩
 
+/-! ## Одно имя -/
+
+/-- Величина `O` принадлежит части A: она действует на строки таблицы и не трогает B. -/
+def BelongsToA (O : E → E) (cut : Cut n E) : Prop :=
+  ∃ Z : Matrix n n ℂ, ∀ Ψ, table cut (O Ψ) = Z * table cut Ψ
+
+/-- Физическая величина: действует одинаково на обе стороны скалярного произведения (эрмитова). -/
+def Physical (O : E → E) : Prop := ∀ Φ Ψ, inner (𝕜 := ℂ) (O Φ) Ψ = inner (𝕜 := ℂ) Φ (O Ψ)
+
+/-- Вектор мира, у которого в этом разрезе ровно такая таблица. -/
+noncomputable def world (cut : Cut n E) (M : Matrix n n ℂ) : E :=
+  cut.repr.symm fun p => M p.1 p.2
+
+omit [DecidableEq n] in
+theorem table_world (cut : Cut n E) (M : Matrix n n ℂ) : table cut (world cut M) = M := by
+  ext i j
+  simp [table, world]
+
+omit [DecidableEq n] in
+theorem world_table (cut : Cut n E) (Ψ : E) : world cut (table cut Ψ) = Ψ :=
+  cut.repr.symm_apply_apply Ψ
+
+omit [DecidableEq n] in
+theorem inner_eq_trace (cut : Cut n E) (Φ Ψ : E) :
+    inner (𝕜 := ℂ) Φ Ψ = ((table cut Φ)ᴴ * table cut Ψ).trace := by
+  rw [← cut.repr.inner_map_map, PiLp.inner_apply, Fintype.sum_prod_type, Finset.sum_comm]
+  simp [trace, mul_apply, table, mul_comm]
+
+/-- Перевод таблицы из одного разреза в другой. -/
+noncomputable def carry (first second : Cut n E) : Matrix n n ℂ →ₗ[ℂ] Matrix n n ℂ where
+  toFun M := table second (world first M)
+  map_add' M N := by
+    have : world first (M + N) = world first M + world first N := by
+      rw [world, world, world, ← map_add]; rfl
+    ext i j
+    simp [this, table]
+  map_smul' c M := by
+    have : world first (c • M) = c • world first M := by
+      rw [world, world, ← _root_.map_smul]; rfl
+    ext i j
+    simp [this, table]
+
+/-- Если перевод уважает все действия на A, он сам — действие на A и действие на B. -/
+theorem carry_splits [Nonempty n] (τ : Matrix n n ℂ →ₗ[ℂ] Matrix n n ℂ)
+    (injective : Function.Injective τ)
+    (respects : ∀ A, ∃ A', ∀ M, τ (A * M) = A' * τ M) :
+    ∃ U V : Matrix n n ℂ, ∀ M, τ M = U * M * V := by
+  obtain ⟨o⟩ := ‹Nonempty n›
+  have alive : τ (stdBasisMatrix o o 1) ≠ 0 := fun zero => by
+    have := congrFun (congrFun (injective (zero.trans (map_zero τ).symm)) o) o
+    simp at this
+  obtain ⟨p, q, hpq⟩ : ∃ p q, τ (stdBasisMatrix o o 1) p q ≠ 0 := by
+    by_contra none
+    push_neg at none
+    exact alive (by ext i j; exact none i j)
+  let U : Matrix n n ℂ := fun i k => τ (stdBasisMatrix k o 1) i q
+  have moves : ∀ A A', (∀ M, τ (A * M) = A' * τ M) → U * A = A' * U := fun A A' h => by
+    ext i k
+    have column : A * stdBasisMatrix k o 1 = ∑ l, A l k • stdBasisMatrix l o 1 := by
+      ext a b
+      by_cases hb : b = o
+      · subst hb
+        simp [Matrix.sum_apply, stdBasisMatrix, mul_apply]
+      · simp [Matrix.sum_apply, stdBasisMatrix, mul_apply, Ne.symm hb]
+    have cell := congrFun (congrFun (h (stdBasisMatrix k o 1)) i) q
+    rw [column, map_sum, Matrix.sum_apply] at cell
+    simp only [_root_.map_smul, smul_apply, smul_eq_mul] at cell
+    rw [mul_apply, mul_apply] at *
+    rw [← cell]
+    exact Finset.sum_congr rfl fun l _ => mul_comm _ _
+  have only_zero : ∀ x, U *ᵥ x = 0 → x = 0 := fun x dead => by
+    by_contra hx
+    obtain ⟨k, hk⟩ := Function.ne_iff.1 hx
+    obtain ⟨A', h⟩ := respects (stdBasisMatrix o k 1)
+    have : U *ᵥ (stdBasisMatrix o k 1 *ᵥ x) = 0 := by
+      rw [mulVec_mulVec, moves _ _ h, ← mulVec_mulVec, dead, mulVec_zero]
+    have hit : stdBasisMatrix o k 1 *ᵥ x = fun a => if o = a then x k else 0 := by
+      ext a
+      by_cases h : o = a <;> simp [mulVec, dotProduct, stdBasisMatrix, h]
+    rw [hit] at this
+    have cell := congrFun this p
+    simp only [mulVec, dotProduct, mul_ite, mul_zero, Finset.sum_ite_eq, Finset.mem_univ,
+      if_true, Pi.zero_apply] at cell
+    exact (mul_ne_zero hpq hk) cell
+  have unit : IsUnit U.det := (isUnit_iff_isUnit_det U).1 <| mulVec_injective_iff_isUnit.1
+    fun x y same => sub_eq_zero.1 (only_zero _ (by rw [mulVec_sub, sub_eq_zero]; exact same))
+  refine ⟨U, U⁻¹ * τ 1, fun M => ?_⟩
+  obtain ⟨M', h⟩ := respects M
+  have := h 1
+  rw [Matrix.mul_one] at this
+  rw [this, moves M M' h, Matrix.mul_assoc, ← Matrix.mul_assoc U, mul_nonsing_inv U unit,
+    Matrix.one_mul]
+
+/-- След с матрицей-щупом читает одну клетку. -/
+theorem trace_probe (P : Matrix n n ℂ) (i j : n) : ((stdBasisMatrix i j 1)ᴴ * P).trace = P i j := by
+  simp [trace, mul_apply, stdBasisMatrix, ite_and, apply_ite (starRingEnd ℂ)]
+
+omit [DecidableEq n] in
+/-- Сумма квадратов всех клеток равна нулю только у нулевой матрицы. -/
+theorem eq_zero_of_trace {A : Matrix n n ℂ} (h : (Aᴴ * A).trace = 0) : A = 0 := by
+  have squares : (Aᴴ * A).trace = ((∑ j, ∑ i, Complex.normSq (A i j) : ℝ) : ℂ) := by
+    simp [trace, mul_apply, Complex.normSq_eq_conj_mul_self]
+  rw [squares, Complex.ofReal_eq_zero, Finset.sum_eq_zero_iff_of_nonneg fun _ _ =>
+    Finset.sum_nonneg fun _ _ => Complex.normSq_nonneg _] at h
+  ext i j
+  exact Complex.normSq_eq_zero.1 ((Finset.sum_eq_zero_iff_of_nonneg fun _ _ =>
+    Complex.normSq_nonneg _).1 (h j (Finset.mem_univ j)) i (Finset.mem_univ i))
+
+/-- Если действие `U · M · V` сохраняет длины, то `U` и `V` можно взять унитарными. -/
+theorem unitary_parts [Nonempty n] {U V : Matrix n n ℂ}
+    (lengths : ∀ M N : Matrix n n ℂ, ((U * M * V)ᴴ * (U * N * V)).trace = (Mᴴ * N).trace) :
+    ∃ U' ∈ unitaryGroup n ℂ, ∃ V' ∈ unitaryGroup n ℂ, ∀ M, U * M * V = U' * M * V' := by
+  obtain ⟨o⟩ := ‹Nonempty n›
+  have sandwich : ∀ N, (Uᴴ * U) * N * (V * Vᴴ) = N := fun N => by
+    ext i j
+    have h := lengths (stdBasisMatrix i j 1) N
+    have left : ((U * stdBasisMatrix i j 1 * V)ᴴ * (U * N * V)).trace =
+        ((stdBasisMatrix i j 1)ᴴ * ((Uᴴ * U) * N * (V * Vᴴ))).trace := by
+      rw [conjTranspose_mul, conjTranspose_mul, Matrix.mul_assoc, trace_mul_comm]
+      simp only [Matrix.mul_assoc]
+    rwa [left, trace_probe, trace_probe] at h
+  have inverse : (Uᴴ * U) * (V * Vᴴ) = 1 := by simpa using sandwich 1
+  have inverse' := mul_eq_one_comm.1 inverse
+  have commutes : ∀ N, (Uᴴ * U) * N = N * (Uᴴ * U) := fun N => by
+    conv_rhs => rw [← sandwich N]
+    rw [Matrix.mul_assoc _ (V * Vᴴ), inverse', Matrix.mul_one]
+  let g : ℝ := ∑ k, Complex.normSq (U k o)
+  have gram : Uᴴ * U = (g : ℂ) • (1 : Matrix n n ℂ) := by
+    have corner : (Uᴴ * U) o o = g := by
+      simp [mul_apply, g, Complex.normSq_eq_conj_mul_self]
+    ext i j
+    have cell := congrFun (congrFun (commutes (stdBasisMatrix j o 1)) i) o
+    simp only [mul_apply (M := Uᴴ * U), mul_apply (N := Uᴴ * U), stdBasisMatrix, of_apply, ite_and,
+      mul_ite, mul_one, mul_zero, ite_mul, one_mul, zero_mul, Finset.sum_ite_eq, Finset.mem_univ,
+      if_true, Finset.sum_ite_irrel, Finset.sum_const_zero, corner] at cell
+    rw [cell, smul_apply, one_apply]
+    by_cases same : i = j
+    · simp [same]
+    · simp [same, Ne.symm same]
+  have positive : 0 < g := by
+    refine lt_of_le_of_ne (Finset.sum_nonneg fun _ _ => Complex.normSq_nonneg _) fun zero => ?_
+    rw [gram, ← zero] at inverse
+    have := congrFun (congrFun inverse o) o
+    simp at this
+  let r : ℂ := (Real.sqrt g : ℂ)
+  have square : r * r = g := by
+    rw [← Complex.ofReal_mul, Real.mul_self_sqrt positive.le]
+  have rne : r ≠ 0 := by
+    simpa [r] using (Real.sqrt_pos.2 positive).ne'
+  have real : star r = r := Complex.conj_ofReal _
+  refine ⟨r⁻¹ • U, ?_, r • V, ?_, fun M => ?_⟩
+  · rw [mem_unitaryGroup_iff', star_eq_conjTranspose, conjTranspose_smul, Matrix.smul_mul,
+      Matrix.mul_smul, gram, smul_smul, smul_smul, star_inv₀, real, ← square]
+    rw [show r⁻¹ * r⁻¹ * (r * r) = 1 by field_simp, one_smul]
+  · rw [mem_unitaryGroup_iff, star_eq_conjTranspose, conjTranspose_smul, Matrix.smul_mul,
+      Matrix.mul_smul, smul_smul, real, square, ← inverse, gram, Matrix.smul_mul, Matrix.one_mul]
+  · rw [Matrix.smul_mul, Matrix.smul_mul, Matrix.mul_smul, smul_smul, inv_mul_cancel₀ rne, one_smul]
+
+/-- Две матрицы 2×2 и их коммутатор дают любую матрицу: явная формула. -/
+theorem qubit_span (a b M : Matrix (Fin 2) (Fin 2) ℂ) (ha : a.trace = 0) (hb : b.trace = 0) :
+    ((a * a).trace * (b * b).trace - (a * b).trace ^ 2) • M =
+      (((a * a).trace * (b * b).trace - (a * b).trace ^ 2) * (M.trace / 2)) • 1 +
+      ((M * a).trace * (b * b).trace - (M * b).trace * (a * b).trace) • a +
+      ((M * b).trace * (a * a).trace - (M * a).trace * (a * b).trace) • b -
+      ((M * (a * b - b * a)).trace / 2) • (a * b - b * a) := by
+  have ha' : a 1 1 = - a 0 0 := by rw [trace_fin_two] at ha; linear_combination ha
+  have hb' : b 1 1 = - b 0 0 := by rw [trace_fin_two] at hb; linear_combination hb
+  ext i j
+  fin_cases i <;> fin_cases j <;>
+    simp [trace_fin_two, mul_apply, Fin.sum_univ_two, ha', hb'] <;> ring
+
+omit [DecidableEq n] in
+/-- Сопряжённая величина части A записана сопряжённой матрицей. -/
+theorem adjoint_table [DecidableEq n] [Nonempty n] (cut : Cut n E) {P Q : E → E}
+    {Z Z' : Matrix n n ℂ}
+    (hP : ∀ Ψ, table cut (P Ψ) = Z * table cut Ψ) (hQ : ∀ Ψ, table cut (Q Ψ) = Z' * table cut Ψ)
+    (pair : ∀ Φ Ψ, inner (𝕜 := ℂ) (P Φ) Ψ = inner (𝕜 := ℂ) Φ (Q Ψ)) : Zᴴ = Z' := by
+  obtain ⟨o⟩ := ‹Nonempty n›
+  ext i j
+  have h := pair (world cut (stdBasisMatrix i o 1)) (world cut (stdBasisMatrix j o 1))
+  rw [inner_eq_trace cut, inner_eq_trace cut, hP, hQ, table_world, table_world, conjTranspose_mul,
+    Matrix.mul_assoc] at h
+  simpa [trace, mul_apply, stdBasisMatrix, ite_and, Finset.sum_ite_eq] using h
+
+/-- 7. Одного имени хватает. Мир — два кубита, части не взаимодействуют, про одну величину `O`
+известно, что она принадлежит A, и закон её меняет. Тогда все такие разрезы — один и тот же. -/
+theorem one_name_fixes_the_cut {H O : E → E} (physicalH : Physical H) (physicalO : Physical O)
+    (changes : ∃ Ψ, H (O Ψ) ≠ O (H Ψ)) {first second : Cut (Fin 2) E}
+    (quiet₁ : Quiet H first) (name₁ : BelongsToA O first)
+    (quiet₂ : Quiet H second) (name₂ : BelongsToA O second) : SameParts first second := by
+  -- [H, O] тоже принадлежит A: действие на B сокращается
+  have commutator : ∀ {cut : Cut (Fin 2) E}, Quiet H cut →
+      ∀ {Z}, (∀ Ψ, table cut (O Ψ) = Z * table cut Ψ) →
+      ∃ X : Matrix (Fin 2) (Fin 2) ℂ, ∀ Ψ,
+        table cut (H (O Ψ) - O (H Ψ)) = (X * Z - Z * X) * table cut Ψ := by
+    rintro cut ⟨X, Y, hX⟩ Z hZ
+    refine ⟨X, fun Ψ => ?_⟩
+    have : table cut (H (O Ψ) - O (H Ψ)) = table cut (H (O Ψ)) - table cut (O (H Ψ)) := by
+      ext i j; simp [table]
+    rw [this, hX, hZ, hZ, hX]
+    noncomm_ring
+  obtain ⟨Z, hZ⟩ := name₁
+  obtain ⟨Z₂, hZ₂⟩ := name₂
+  obtain ⟨X, hK⟩ := commutator quiet₁ hZ
+  obtain ⟨X₂, hK₂⟩ := commutator quiet₂ hZ₂
+  set K := X * Z - Z * X with defK
+  have hermitian : Zᴴ = Z := adjoint_table first hZ hZ physicalO
+  have antihermitian : Kᴴ = -K := by
+    refine adjoint_table first (P := fun Ψ => H (O Ψ) - O (H Ψ)) (Q := fun Ψ => -(H (O Ψ) - O (H Ψ)))
+      hK (fun Ψ => ?_) fun Φ Ψ => ?_
+    · rw [Matrix.neg_mul, ← hK]; ext i j; simp [table]
+    · rw [inner_sub_left, inner_neg_right, inner_sub_right, physicalH, physicalO, physicalO, physicalH]
+      ring
+  have Kne : K ≠ 0 := fun zero => by
+    obtain ⟨Ψ, h⟩ := changes
+    refine h (sub_eq_zero.1 ?_)
+    rw [← world_table first (H (O Ψ) - O (H Ψ)), hK, zero, Matrix.zero_mul]
+    simp [world]
+    rfl
+  -- бесследовая часть O
+  let a := Z - (Z.trace / 2) • (1 : Matrix (Fin 2) (Fin 2) ℂ)
+  have trace_a : a.trace = 0 := by simp [a, trace_sub, trace_smul]
+  have trace_K : K.trace = 0 := by rw [defK, trace_sub, trace_mul_comm, sub_self]
+  have trace_aK : (a * K).trace = 0 := by
+    have : (Z * K).trace = 0 := by
+      rw [defK, Matrix.mul_sub, trace_sub, ← Matrix.mul_assoc, trace_mul_comm (Z * X) Z, sub_self]
+    simp [a, Matrix.sub_mul, trace_sub, this, trace_K]
+  have a_hermitian : aᴴ = a := by
+    have : star Z.trace = Z.trace := by rw [← trace_conjTranspose, hermitian]
+    simp only [a, conjTranspose_sub, conjTranspose_smul, conjTranspose_one, hermitian, star_div₀, this]
+    simp
+  have a_ne : a ≠ 0 := fun zero => Kne <| by
+    rw [defK, sub_eq_zero.1 zero]; simp
+  have size : (a * a).trace * (K * K).trace - (a * K).trace ^ 2 ≠ 0 := by
+    rw [trace_aK]
+    have one : (a * a).trace ≠ 0 := fun h => a_ne <|
+      eq_zero_of_trace (by rw [a_hermitian, h])
+    have two : (K * K).trace ≠ 0 := fun h => Kne <|
+      eq_zero_of_trace (by rw [antihermitian, Matrix.neg_mul, trace_neg, h, neg_zero])
+    simpa using ⟨one, two⟩
+  -- что переводится из разреза в разрез, замкнуто по сложению и умножению, поэтому это всё
+  let τ := carry first second
+  let Respected (A : Matrix (Fin 2) (Fin 2) ℂ) : Prop := ∃ A', ∀ M, τ (A * M) = A' * τ M
+  have named : ∀ {P : E → E} {A A' : Matrix (Fin 2) (Fin 2) ℂ},
+      (∀ Ψ, table first (P Ψ) = A * table first Ψ) →
+      (∀ Ψ, table second (P Ψ) = A' * table second Ψ) → Respected A := fun {P A A'} h h' =>
+    ⟨A', fun M => by
+      show table second (world first (A * M)) = A' * table second (world first M)
+      rw [← h', ← world_table first (P (world first M)), h, table_world]⟩
+  have one : Respected 1 := ⟨1, fun M => by simp⟩
+  have add : ∀ {A B}, Respected A → Respected B → Respected (A + B) := fun ⟨A', h⟩ ⟨B', h'⟩ =>
+    ⟨A' + B', fun M => by rw [Matrix.add_mul, map_add, h, h', Matrix.add_mul]⟩
+  have scale : ∀ (c : ℂ) {A}, Respected A → Respected (c • A) := fun c _ ⟨A', h⟩ =>
+    ⟨c • A', fun M => by rw [Matrix.smul_mul, _root_.map_smul, h, Matrix.smul_mul]⟩
+  have mul : ∀ {A B}, Respected A → Respected B → Respected (A * B) := fun ⟨A', h⟩ ⟨B', h'⟩ =>
+    ⟨A' * B', fun M => by rw [Matrix.mul_assoc, h, h', Matrix.mul_assoc]⟩
+  have sub : ∀ {A B}, Respected A → Respected B → Respected (A - B) := fun {A B} h h' => by
+    have := add h (scale (-1) h')
+    rwa [neg_one_smul, ← sub_eq_add_neg] at this
+  have hK' : Respected K := named hK hK₂
+  have ha : Respected a := sub (named hZ hZ₂) (scale _ one)
+  have all : ∀ A, Respected A := fun A => by
+    rw [← one_smul ℂ A, ← inv_mul_cancel₀ size, ← smul_smul, qubit_span a K A trace_a trace_K]
+    exact scale _ (sub (add (add (scale _ one) (scale _ ha)) (scale _ hK'))
+      (scale _ (sub (mul ha hK') (mul hK' ha))))
+  have back : ∀ Ψ, τ (table first Ψ) = table second Ψ := fun Ψ => by
+    show table second (world first (table first Ψ)) = _
+    rw [world_table]
+  have injective : Function.Injective τ := fun M N same => by
+    have := congrArg (world second) same
+    change world second (table second (world first M)) =
+      world second (table second (world first N)) at this
+    rw [world_table, world_table] at this
+    rw [← table_world first M, this, table_world]
+  obtain ⟨U, V, form⟩ := carry_splits τ injective all
+  obtain ⟨U', hU, V', hV, same⟩ := unitary_parts (U := U) (V := V) fun M N => by
+    rw [← form, ← form]
+    show ((table second (world first M))ᴴ * table second (world first N)).trace = _
+    rw [← inner_eq_trace, inner_eq_trace first, table_world, table_world]
+  exact ⟨U', hU, V', hV, .inl fun Ψ => by rw [← back, form, same]⟩
+
+/-- 8. То же словами «признак выбирает разрез». Сравните с `quiet_does_not_choose`: без имени
+признак не выбирает, а с одним именем выбирает. -/
+theorem one_name_chooses {H O : E → E} (physicalH : Physical H) (physicalO : Physical O)
+    (changes : ∃ Ψ, H (O Ψ) ≠ O (H Ψ)) {cut : Cut (Fin 2) E}
+    (quiet : Quiet H cut) (name : BelongsToA O cut) :
+    Chooses fun other : Cut (Fin 2) E => Quiet H other ∧ BelongsToA O other :=
+  ⟨cut, ⟨quiet, name⟩, fun _ h =>
+    one_name_fixes_the_cut physicalH physicalO changes quiet name h.1 h.2⟩
+
+/-- Величина части A, заданная матрицей. -/
+noncomputable def onlyA (cut : Cut n E) (Z : Matrix n n ℂ) (Ψ : E) : E :=
+  world cut (Z * table cut Ψ)
+
+omit [DecidableEq n] in
+theorem onlyA_physical (cut : Cut n E) {Z : Matrix n n ℂ} (hermitian : Zᴴ = Z) :
+    Physical (onlyA cut Z) := fun Φ Ψ => by
+  rw [inner_eq_trace cut, inner_eq_trace cut, onlyA, onlyA, table_world, table_world,
+    conjTranspose_mul, hermitian, Matrix.mul_assoc]
+
+/-- 9. И эта теорема не о пустом месте: в любом разрезе есть закон и величина, для которых все
+условия выполнены. Например, закон — матрица Паули X, а величина — матрица Паули Z. -/
+theorem one_name_is_possible (cut : Cut (Fin 2) E) :
+    ∃ H O : E → E, Physical H ∧ Physical O ∧ (∃ Ψ, H (O Ψ) ≠ O (H Ψ)) ∧
+      Quiet H cut ∧ BelongsToA O cut := by
+  refine ⟨onlyA cut !![0, 1; 1, 0], onlyA cut !![1, 0; 0, -1],
+    onlyA_physical cut (by ext i j; fin_cases i <;> fin_cases j <;> simp),
+    onlyA_physical cut (by ext i j; fin_cases i <;> fin_cases j <;> simp),
+    ⟨world cut 1, fun same => ?_⟩, ⟨_, 0, fun Ψ => by
+      rw [onlyA, table_world, Matrix.mul_zero, add_zero]⟩,
+    ⟨_, fun Ψ => table_world cut _⟩⟩
+  have cell := congrFun (congrFun (congrArg (table cut) same) 0) 1
+  simp only [onlyA, table_world] at cell
+  norm_num [mul_apply, Fin.sum_univ_two] at cell
+
 end Split
