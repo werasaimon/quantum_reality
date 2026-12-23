@@ -1,4 +1,4 @@
-# Quantum reality from inside
+# Quantum reality
 
 **We are inside the world. Nobody looks at it from outside. What can we know from here?**
 
