@@ -1,5 +1,7 @@
 # Quantum reality
 
+**[Open the website and play / Открыть сайт и поиграть](https://werasaimon.github.io/quantum_reality/)**
+
 **We are inside the world. Nobody looks at it from outside. What can we know from here?**
 
 Questions about quantum mechanics, each one told three ways: as a game for children, as a page with formulas, and as proofs checked by Lean.
@@ -29,6 +31,6 @@ If you know the answer, or a paper that has it, please open an issue. / Если
     python3 question.py        # animations and pages (needs pandoc)
     python3 draw.py            # quantum.html: all interactive drawings
 
-To play the lamp game, download the repository and open `who-draws-the-line/kids.en.html` in a browser.
+The lamp game runs in the browser: [in English](https://werasaimon.github.io/quantum_reality/who-draws-the-line/kids.en.html), [по-русски](https://werasaimon.github.io/quantum_reality/who-draws-the-line/kids.html).
 
 The ideas and pictures come from a person; the calculations, code, proofs and most of the text were made with an AI assistant (Claude). We claim no new results.

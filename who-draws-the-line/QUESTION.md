@@ -31,9 +31,9 @@ theorem still_iff_same_speed (first second : ℝ) :
 
 Мир — не две стрелки, а много. Все вместе это **один вектор в многомерном пространстве**, и время его вращает. Вращение записывают унитарной матрицей $U$, а скорость ему задаёт гамильтониан $H$, то есть энергия:
 
-$$
+```math
 \Psi(t)=U(t)\,\Psi(0),\qquad U(t)=e^{-iHt/\hbar},\qquad \text{скорость стрелки}=\frac{E}{\hbar}
-$$
+```
 
 ![Четыре стрелки с энергиями 1, 2, 3, 4; одна и та же матрица в осях энергии и в осях пикселей; светлая точка бежит по пикселям](rotation.gif)
 
@@ -87,9 +87,9 @@ theorem every_axis_is_a_clock {V : Matrix n n ℂ} (hV : V ∈ unitaryGroup n �
 
 **Разрез** — унитарное отображение $U:\mathcal H\to\mathcal H_A\otimes\mathcal H_B$. В Lean это оси, подписанные парами «состояние A, состояние B». Амплитуды складываются в таблицу $M$:
 
-$$
+```math
 U|\Psi\rangle=\sum_{ij}M_{ij}\,|i\rangle_A|j\rangle_B
-$$
+```
 
 ```lean
 abbrev Cut (n E : Type*) [Fintype n] [NormedAddCommGroup E] [InnerProductSpace ℂ E] :=
@@ -102,9 +102,9 @@ noncomputable def table (cut : Cut n E) (Ψ : E) : Matrix n n ℂ := fun i j => 
 
 **Матрица плотности** части A — то, что видно, если не трогать B:
 
-$$
+```math
 \rho_A=\mathrm{Tr}_B\,U|\Psi\rangle\langle\Psi|U^\dagger=MM^\dagger
-$$
+```
 
 ```lean
 def shadow [Fintype b] [StarRing K] (M : Matrix a b K) : Matrix a a K := M * Mᴴ
@@ -112,21 +112,21 @@ def shadow [Fintype b] [StarRing K] (M : Matrix a b K) : Matrix a a K := M * M�
 
 **Энтропия фон Неймана** — сколько запутанности в этом разрезе, в битах:
 
-$$
+```math
 S(\rho_A)=-\mathrm{Tr}\,\rho_A\log_2\rho_A=-\sum_k p_k\log_2 p_k
-$$
+```
 
 **Разложение Шмидта** даёт те же $p_k$, это квадраты сингулярных чисел $M$:
 
-$$
+```math
 U|\Psi\rangle=\sum_k\sqrt{p_k}\,|a_k\rangle_A|b_k\rangle_B
-$$
+```
 
 **Части независимы**, когда таблица — столбец, умноженный на строку. Для двух кубитов это $\det M=0$. Иначе они **запутаны**:
 
-$$
+```math
 S=0\iff M_{ij}=\alpha_i\beta_j
-$$
+```
 
 ```lean
 def Independent (M : Matrix n n ℂ) : Prop :=
@@ -147,25 +147,25 @@ theorem shadow_detects (M : Matrix (Fin 2) (Fin 2) K) :
 
 На анимации вектор всё время один, пара Белла:
 
-$$
+```math
 |\Psi\rangle=\frac{|00\rangle+|11\rangle}{\sqrt2}
-$$
+```
 
 Разрез повёрнут на $\theta$ в плоскости осей 00 и 11:
 
-$$
+```math
 U_\theta|\Psi\rangle=\cos\!\left(\tfrac{\pi}{4}-\theta\right)|00\rangle+\sin\!\left(\tfrac{\pi}{4}-\theta\right)|11\rangle
-$$
+```
 
-$$
+```math
 S(\theta)=h\!\left(\cos^2\!\left(\tfrac{\pi}{4}-\theta\right)\right)
-$$
+```
 
 При $\theta=0$ получается 1 бит, при $\theta=45°$ — ноль. В Lean доказано для любого ненулевого вектора двух кубитов: есть разрез без запутанности и есть разрез с ней.
 
-$$
+```math
 h(p)=-p\log_2p-(1-p)\log_2(1-p)
-$$
+```
 
 ```lean
 theorem vector_does_not_decide [FiniteDimensional ℂ E] (size : Module.finrank ℂ E = 4)
@@ -178,15 +178,15 @@ theorem vector_does_not_decide [FiniteDimensional ℂ E] (size : Module.finrank 
 
 Уравнение Шрёдингера:
 
-$$
+```math
 i\hbar\,\partial_t|\Psi\rangle=H|\Psi\rangle
-$$
+```
 
 Решение, где $H|k\rangle=E_k|k\rangle$. Каждая ось энергии — стрелка:
 
-$$
+```math
 |\Psi(t)\rangle=e^{-iHt/\hbar}|\Psi(0)\rangle=\sum_k c_k\,e^{-iE_kt/\hbar}|k\rangle
-$$
+```
 
 ```lean
 noncomputable def hand (speed t : ℝ) : ℂ := ⟨Real.cos (speed * t), Real.sin (speed * t)⟩
@@ -204,15 +204,15 @@ theorem turn_is_unitary {V : Matrix n n ℂ} (hV : V ∈ unitaryGroup n ℂ) (E 
 
 **Волновая функция** — тот же вектор в осях места, $\varphi_k(x)=\langle x|k\rangle$:
 
-$$
+```math
 \psi(x,t)=\langle x|\Psi(t)\rangle=\sum_k c_k\,\varphi_k(x)\,e^{-iE_kt/\hbar}
-$$
+```
 
 Видна только яркость, а в неё входят только **разности** энергий. В Lean — случай двух волн:
 
-$$
+```math
 |\psi(x,t)|^2=\sum_{jk}c_j^*c_k\,\varphi_j^*(x)\varphi_k(x)\,e^{i(E_j-E_k)t/\hbar}
-$$
+```
 
 ```lean
 theorem only_difference_is_seen (first second t : ℝ) :
@@ -223,9 +223,9 @@ theorem only_difference_is_seen (first second t : ℝ) :
 
 Повороты внутри A, повороты внутри B и обмен A и B именами ничего не меняют:
 
-$$
+```math
 U'=(V_A\otimes V_B)\,U
-$$
+```
 
 ```lean
 def SameParts (first second : Cut n E) : Prop :=
@@ -243,9 +243,9 @@ theorem same_parts_same_answer {first second : Cut n E} (same : SameParts first 
 
 Пусть части не взаимодействуют:
 
-$$
+```math
 UHU^\dagger=H_A\otimes 1+1\otimes H_B
-$$
+```
 
 ```lean
 def Quiet (H : E → E) (cut : Cut n E) : Prop :=
@@ -254,21 +254,21 @@ def Quiet (H : E → E) (cut : Cut n E) : Prop :=
 
 Перевернём знак у одной из четырёх осей энергии:
 
-$$
+```math
 C=\mathrm{diag}(1,1,1,-1)
-$$
+```
 
 Закон этого не заметит:
 
-$$
+```math
 [C,\,H_A\otimes1+1\otimes H_B]=0
-$$
+```
 
 Значит, разрез $CU$ ничем не хуже. А запутанность другая, при $|{+}\rangle=(|0\rangle+|1\rangle)/\sqrt2$:
 
-$$
+```math
 S(|{+}{+}\rangle)=0,\qquad S(C|{+}{+}\rangle)=1
-$$
+```
 
 ```lean
 def Chooses (criterion : Cut n E → Prop) : Prop :=
@@ -283,9 +283,9 @@ theorem quiet_does_not_choose (cut : Cut (Fin 2) E) (H : E → E) (x y : Fin 2 �
 
 **Что остаётся без подписей.** Оси мира можно переименовать любым унитарным преобразованием. Если уровни не вырождены, от $H$ и $|\Psi\rangle$ остаётся только список:
 
-$$
+```math
 \{(E_k,\ |c_k|^2)\}
-$$
+```
 
 ```lean
 theorem only_speeds_and_lengths (c d : n → ℂ)
@@ -297,15 +297,15 @@ theorem only_speeds_and_lengths (c d : n → ℂ)
 
 Назовём **одну** величину $O$ и скажем: «она принадлежит A».
 
-$$
+```math
 UOU^\dagger=O_A\otimes 1
-$$
+```
 
 Если части не взаимодействуют и $[H_A,O_A]\neq0$, для двух кубитов разрез уже **единственный**. Закон сам достраивает из $O$ все величины A:
 
-$$
+```math
 O,\ [H,O],\ [H,[H,O]],\ \dots\ \longrightarrow\ M_2\otimes 1
-$$
+```
 
 *Почему.* $O_A$ и $[H_A,O_A]$ не коммутируют, а две такие величины порождают все матрицы $2\times2$. Все величины A известны, значит, известна и B: это всё, что с ними коммутирует. Проверено рассуждением и численно, **в Lean пока нет**.
 
@@ -313,9 +313,9 @@ $$
 
 Пусть правило выбирает разрез $U$ только из $H$ и $|\Psi\rangle$ и не знает, как подписаны оси. Время крутит вектор, а разрез крутится вместе с ним. Тогда запутанность **никогда не меняется**:
 
-$$
+```math
 U_t\,|\Psi(t)\rangle\sim U_0\,|\Psi(0)\rangle\quad\Rightarrow\quad S(t)=S(0)
-$$
+```
 
 В мире, где что-то происходит, нужно хотя бы одно имя. В Lean доказано, что не меняется ответ «запутаны или нет». Это частный случай [теоремы Стойки](https://arxiv.org/abs/2102.08620). О том же раньше писал Швиндт: [«Ничего не происходит во Вселенной…»](https://arxiv.org/abs/1210.8447).
 
@@ -331,9 +331,9 @@ theorem rule_without_names_freezes (H : E → E) (rule : E → Cut n E)
 
 Обычно части взаимодействуют:
 
-$$
+```math
 UHU^\dagger=H_A\otimes 1+1\otimes H_B+H_{AB}
-$$
+```
 
 Тогда закон разносит $O$ по всему миру, и прежнее рассуждение не работает. Для двух кубитов **двух** имён хватает всегда: две некоммутирующие величины сами порождают все величины A, закон не нужен. Ноль имён не годится. Остаётся одно.
 

@@ -8,15 +8,15 @@
 
 Now remove everyone who could choose the cut. Leave only a state $\Psi$ and a Hamiltonian $H$. Every energy level is a clock hand: it turns at speed $E_k$ and has length $|c_k|$.
 
-$$
+```math
 \Psi(t)=\sum_k c_k\,e^{-iE_kt/\hbar}\,|k\rangle
-$$
+```
 
 With no labels on the axes, all that is left is the list
 
-$$
+```math
 \{(E_k,\ |c_k|^2)\}
-$$
+```
 
 > **Question.** A list of clock speeds and hand lengths has no "A" and no "B" in it. What is the least we must add to it to get a unique division into parts?
 
@@ -26,9 +26,9 @@ Each formula checked in Lean is followed by its code. A formula without code is 
 
 **A cut** is a unitary map $U:\mathcal H\to\mathcal H_A\otimes\mathcal H_B$. In Lean it is an orthonormal basis labelled by pairs "state of A, state of B". The amplitudes form a table $M$:
 
-$$
+```math
 U|\Psi\rangle=\sum_{ij}M_{ij}\,|i\rangle_A|j\rangle_B
-$$
+```
 
 ```lean
 abbrev Cut (n E : Type*) [Fintype n] [NormedAddCommGroup E] [InnerProductSpace ℂ E] :=
@@ -41,9 +41,9 @@ noncomputable def table (cut : Cut n E) (Ψ : E) : Matrix n n ℂ := fun i j => 
 
 **The reduced density matrix** is what A shows when B is left alone:
 
-$$
+```math
 \rho_A=\mathrm{Tr}_B\,U|\Psi\rangle\langle\Psi|U^\dagger=MM^\dagger
-$$
+```
 
 ```lean
 def shadow [Fintype b] [StarRing K] (M : Matrix a b K) : Matrix a a K := M * Mᴴ
@@ -51,21 +51,21 @@ def shadow [Fintype b] [StarRing K] (M : Matrix a b K) : Matrix a a K := M * M�
 
 **The von Neumann entropy** is the entanglement across this cut, in bits:
 
-$$
+```math
 S(\rho_A)=-\mathrm{Tr}\,\rho_A\log_2\rho_A=-\sum_k p_k\log_2 p_k
-$$
+```
 
 **The Schmidt decomposition** has the same $p_k$, the squared singular values of $M$:
 
-$$
+```math
 U|\Psi\rangle=\sum_k\sqrt{p_k}\,|a_k\rangle_A|b_k\rangle_B
-$$
+```
 
 **The parts are independent** when the table is a column times a row. For two qubits this means $\det M=0$. Otherwise they are **entangled**:
 
-$$
+```math
 S=0\iff M_{ij}=\alpha_i\beta_j
-$$
+```
 
 ```lean
 def Independent (M : Matrix n n ℂ) : Prop :=
@@ -86,25 +86,25 @@ theorem shadow_detects (M : Matrix (Fin 2) (Fin 2) K) :
 
 In the animation the vector is always the same Bell state:
 
-$$
+```math
 |\Psi\rangle=\frac{|00\rangle+|11\rangle}{\sqrt2}
-$$
+```
 
 The cut is turned by $\theta$ in the plane of the 00 and 11 axes:
 
-$$
+```math
 U_\theta|\Psi\rangle=\cos\!\left(\tfrac{\pi}{4}-\theta\right)|00\rangle+\sin\!\left(\tfrac{\pi}{4}-\theta\right)|11\rangle
-$$
+```
 
-$$
+```math
 S(\theta)=h\!\left(\cos^2\!\left(\tfrac{\pi}{4}-\theta\right)\right)
-$$
+```
 
 This gives 1 bit at $\theta=0$ and zero at $\theta=45°$. Lean has the general fact: every nonzero two-qubit vector is a product in one cut and entangled in another.
 
-$$
+```math
 h(p)=-p\log_2p-(1-p)\log_2(1-p)
-$$
+```
 
 ```lean
 theorem vector_does_not_decide [FiniteDimensional ℂ E] (size : Module.finrank ℂ E = 4)
@@ -117,15 +117,15 @@ theorem vector_does_not_decide [FiniteDimensional ℂ E] (size : Module.finrank 
 
 The Schrödinger equation:
 
-$$
+```math
 i\hbar\,\partial_t|\Psi\rangle=H|\Psi\rangle
-$$
+```
 
 Its solution, with $H|k\rangle=E_k|k\rangle$. Each energy axis is a clock hand:
 
-$$
+```math
 |\Psi(t)\rangle=e^{-iHt/\hbar}|\Psi(0)\rangle=\sum_k c_k\,e^{-iE_kt/\hbar}|k\rangle
-$$
+```
 
 ```lean
 noncomputable def hand (speed t : ℝ) : ℂ := ⟨Real.cos (speed * t), Real.sin (speed * t)⟩
@@ -143,15 +143,15 @@ theorem turn_is_unitary {V : Matrix n n ℂ} (hV : V ∈ unitaryGroup n ℂ) (E 
 
 **The wave function** is the same vector in position axes, $\varphi_k(x)=\langle x|k\rangle$:
 
-$$
+```math
 \psi(x,t)=\langle x|\Psi(t)\rangle=\sum_k c_k\,\varphi_k(x)\,e^{-iE_kt/\hbar}
-$$
+```
 
 Only the density is seen, and it contains only energy **differences**. Lean has the case of two waves:
 
-$$
+```math
 |\psi(x,t)|^2=\sum_{jk}c_j^*c_k\,\varphi_j^*(x)\varphi_k(x)\,e^{i(E_j-E_k)t/\hbar}
-$$
+```
 
 ```lean
 theorem only_difference_is_seen (first second t : ℝ) :
@@ -162,9 +162,9 @@ theorem only_difference_is_seen (first second t : ℝ) :
 
 Turns inside A, turns inside B, and swapping the names A and B change nothing:
 
-$$
+```math
 U'=(V_A\otimes V_B)\,U
-$$
+```
 
 ```lean
 def SameParts (first second : Cut n E) : Prop :=
@@ -182,9 +182,9 @@ theorem same_parts_same_answer {first second : Cut n E} (same : SameParts first 
 
 Suppose the parts do not interact:
 
-$$
+```math
 UHU^\dagger=H_A\otimes 1+1\otimes H_B
-$$
+```
 
 ```lean
 def Quiet (H : E → E) (cut : Cut n E) : Prop :=
@@ -193,21 +193,21 @@ def Quiet (H : E → E) (cut : Cut n E) : Prop :=
 
 Flip the sign of one of the four energy axes:
 
-$$
+```math
 C=\mathrm{diag}(1,1,1,-1)
-$$
+```
 
 The Hamiltonian does not notice:
 
-$$
+```math
 [C,\,H_A\otimes1+1\otimes H_B]=0
-$$
+```
 
 So the cut $CU$ is just as good. But its entanglement is different, with $|{+}\rangle=(|0\rangle+|1\rangle)/\sqrt2$:
 
-$$
+```math
 S(|{+}{+}\rangle)=0,\qquad S(C|{+}{+}\rangle)=1
-$$
+```
 
 ```lean
 def Chooses (criterion : Cut n E → Prop) : Prop :=
@@ -222,9 +222,9 @@ theorem quiet_does_not_choose (cut : Cut (Fin 2) E) (H : E → E) (x y : Fin 2 �
 
 **What is left without labels.** Any unitary may rename the axes of the world. If the energy levels are nondegenerate, only a list survives of $H$ and $|\Psi\rangle$:
 
-$$
+```math
 \{(E_k,\ |c_k|^2)\}
-$$
+```
 
 ```lean
 theorem only_speeds_and_lengths (c d : n → ℂ)
@@ -236,15 +236,15 @@ theorem only_speeds_and_lengths (c d : n → ℂ)
 
 Name **one** observable $O$ and declare that it belongs to A:
 
-$$
+```math
 UOU^\dagger=O_A\otimes 1
-$$
+```
 
 If the parts do not interact and $[H_A,O_A]\neq0$, the cut of two qubits is now **unique**. The Hamiltonian builds every observable of A out of $O$:
 
-$$
+```math
 O,\ [H,O],\ [H,[H,O]],\ \dots\ \longrightarrow\ M_2\otimes 1
-$$
+```
 
 *Why.* $O_A$ and $[H_A,O_A]$ do not commute, and two such matrices generate all $2\times2$ matrices. Once all observables of A are known, so is B: it is everything that commutes with them. Checked by this argument and numerically, **not yet in Lean**.
 
@@ -252,9 +252,9 @@ $$
 
 Suppose a rule picks the cut $U$ from $H$ and $|\Psi\rangle$ alone and does not know how the axes are labelled. Time turns the vector, and the cut turns with it. Then the entanglement **never changes**:
 
-$$
+```math
 U_t\,|\Psi(t)\rangle\sim U_0\,|\Psi(0)\rangle\quad\Rightarrow\quad S(t)=S(0)
-$$
+```
 
 A world where something happens needs at least one name. Lean has the statement for "entangled or not". This is a special case of [Stoica's theorem](https://arxiv.org/abs/2102.08620). Schwindt made a similar point earlier: ["Nothing happens in the Universe…"](https://arxiv.org/abs/1210.8447).
 
@@ -270,9 +270,9 @@ theorem rule_without_names_freezes (H : E → E) (rule : E → Cut n E)
 
 Usually the parts do interact:
 
-$$
+```math
 UHU^\dagger=H_A\otimes 1+1\otimes H_B+H_{AB}
-$$
+```
 
 Then the Hamiltonian spreads $O$ over the whole world, and the argument above fails. For two qubits, **two** names are always enough: two noncommuting observables generate all of A by themselves, with no help from $H$. No names will not do. That leaves one.
 

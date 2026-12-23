@@ -1,0 +1,48 @@
+<!DOCTYPE html><html lang="en"><meta charset="utf-8"><title>Quantum reality</title><meta name="viewport" content="width=device-width"><style>body{max-width:820px;margin:auto;padding:16px;font:18px/1.55 sans-serif}img{max-width:100%}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;padding:12px;font-size:14px;line-height:1.45}blockquote{border-left:4px solid crimson;margin:0;padding-left:16px}
+td,th{text-align:left;padding:6px 10px;border-bottom:1px solid #ccc;overflow-wrap:anywhere}
+math[display=block]{overflow-x:auto;overflow-y:hidden}</style><h1 id="quantum-reality">Quantum reality</h1>
+<p><strong><a href="https://werasaimon.github.io/quantum_reality/">Open the website and play / Открыть сайт и поиграть</a></strong></p>
+<p><strong>We are inside the world. Nobody looks at it from outside. What can we know from here?</strong></p>
+<p>Questions about quantum mechanics, each one told three ways: as a game for children, as a page with formulas, and as proofs checked by Lean.</p>
+<p><em>Мы внутри мира, снаружи никого нет. Что можно узнать отсюда? Каждый вопрос рассказан трижды: игрой для детей, страницей с формулами и доказательствами на Lean.</em></p>
+<h2 id="question-1.-who-draws-the-line-between-a-and-b">Question 1. Who draws the line between A and B?</h2>
+<figure>
+<img src="who-draws-the-line/question.en.gif" alt="" /><figcaption>A fixed vector, a turning cut, and entanglement that comes and goes</figcaption>
+</figure>
+<p>The red vector never moves. Only the way we cut the world into two parts turns, and entanglement appears and disappears. So who makes the cut, if nobody is outside?</p>
+<p><em>Красный вектор стоит на месте. Крутится только разрез мира на две части, а запутанность появляется и исчезает. Кто же проводит разрез, если снаружи никого нет?</em></p>
+<table>
+<thead>
+<tr class="header">
+<th></th>
+<th>English</th>
+<th>По-русски</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><strong>For children, 6+</strong></td>
+<td><a href="who-draws-the-line/kids.en.html">The lamp puzzle</a></td>
+<td><a href="who-draws-the-line/kids.html">Загадка лампочек</a></td>
+</tr>
+<tr class="even">
+<td><strong>For scientists</strong></td>
+<td><a href="who-draws-the-line/question.en.html">The question</a></td>
+<td><a href="who-draws-the-line/question.html">Вопрос</a></td>
+</tr>
+<tr class="odd">
+<td><strong>Proofs</strong></td>
+<td><a href="https://github.com/werasaimon/quantum_reality/blob/main/proofs/README.md">Lean 4</a></td>
+<td><a href="https://github.com/werasaimon/quantum_reality/blob/main/proofs/README.md">Lean 4</a></td>
+</tr>
+</tbody>
+</table>
+<p>If you know the answer, or a paper that has it, please open an issue. / Если вы знаете ответ или статью, где он есть, напишите в Issues.</p>
+<h2 id="run-it">Run it</h2>
+<pre><code>pip install numpy scipy matplotlib plotly contourpy pygments pytest
+python3 -m pytest          # physics checks
+python3 question.py        # animations and pages (needs pandoc)
+python3 draw.py            # quantum.html: all interactive drawings</code></pre>
+<p>The lamp game runs in the browser: <a href="https://werasaimon.github.io/quantum_reality/who-draws-the-line/kids.en.html">in English</a>, <a href="https://werasaimon.github.io/quantum_reality/who-draws-the-line/kids.html">по-русски</a>.</p>
+<p>The ideas and pictures come from a person; the calculations, code, proofs and most of the text were made with an AI assistant (Claude). We claim no new results.</p>
