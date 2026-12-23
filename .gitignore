@@ -1,0 +1,4 @@
+__pycache__/
+.pytest_cache/
+# 43 МБ, собирается командой python3 draw.py
+quantum.html
